@@ -50,6 +50,47 @@ services:
       - *hdfs_config
       - datanode3:/var/lib/hdfs
 
+  hdfs-init:
+    image: bigdata-nosql-hdfs-init
+    build:
+      context: .
+      dockerfile: hadoop/Dockerfile
+    pull_policy: build
+    user: "0:0"
+    depends_on:
+      - datanode1
+      - datanode2
+      - datanode3
+    volumes:
+      - *core_config
+      - *hdfs_config
+    entrypoint: ["/bin/bash", "-ec"]
+    command:
+      - |
+        export PATH="/opt/hadoop/bin:$$PATH"
+        until hdfs dfsadmin -report -live | grep -Fxq 'Live datanodes (3):'; do
+          if [ "$$SECONDS" -ge 120 ]; then
+            echo "Timed out waiting for three DataNodes" >&2
+            exit 1
+          fi
+          sleep 2
+        done
+
+        hdfs dfsadmin -safemode wait
+
+        if hdfs dfs -test -f /events/events.csv; then
+          echo "CSV already exists in HDFS"
+          exit 0
+        fi
+
+        file=$$(mktemp)
+        trap 'rm -f "$$file"' EXIT
+
+        /usr/local/bin/generate-events -size-mib 200 > "$$file"
+        hdfs dfs -mkdir -p /events
+        hdfs dfs -put "$$file" /events/events.csv
+        echo "CSV uploaded to /events/events.csv"
+
 volumes:
   namenode:
   datanode1:
