@@ -1,0 +1,57 @@
+x-hadoop: &hadoop
+  image: apache/hadoop:3.4.2
+  user: "0:0"
+
+x-datanode: &datanode
+  <<: *hadoop
+  depends_on:
+    - namenode
+  entrypoint: ["/opt/hadoop/bin/hdfs", "datanode"]
+
+services:
+  namenode:
+    <<: *hadoop
+    hostname: namenode
+    entrypoint: ["/bin/bash", "-ec"]
+    command:
+      - |
+        if [ ! -f /var/lib/hdfs/current/VERSION ]; then
+          /opt/hadoop/bin/hdfs namenode -format -nonInteractive
+        fi
+        exec /opt/hadoop/bin/hdfs namenode
+    ports:
+      - "127.0.0.1:9870:9870"
+    volumes:
+      - &core_config ./hadoop/conf/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - &hdfs_config ./hadoop/conf/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+      - namenode:/var/lib/hdfs
+
+  datanode1:
+    <<: *datanode
+    hostname: datanode1
+    volumes:
+      - *core_config
+      - *hdfs_config
+      - datanode1:/var/lib/hdfs
+
+  datanode2:
+    <<: *datanode
+    hostname: datanode2
+    volumes:
+      - *core_config
+      - *hdfs_config
+      - datanode2:/var/lib/hdfs
+
+  datanode3:
+    <<: *datanode
+    hostname: datanode3
+    volumes:
+      - *core_config
+      - *hdfs_config
+      - datanode3:/var/lib/hdfs
+
+volumes:
+  namenode:
+  datanode1:
+  datanode2:
+  datanode3:
