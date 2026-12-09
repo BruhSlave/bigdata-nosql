@@ -1,1 +1,1 @@
-# bigdata-nosql
+# HDFS/MapReduce - ClickHouse - Redis 
