@@ -1,2 +1,5 @@
 # Events file
 events.csv
+
+# Env files 
+.env
