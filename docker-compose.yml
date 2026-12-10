@@ -91,8 +91,25 @@ services:
         hdfs dfs -put "$$file" /events/events.csv
         echo "CSV uploaded to /events/events.csv"
 
+
+
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.8.1.5101
+    environment:
+      CLICKHOUSE_USER: default
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_DEFAULT_PASSWORD:?set CLICKHOUSE_DEFAULT_PASSWORD}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    ports:
+      - "127.0.0.1:8123:8123"
+      - "127.0.0.1:9000:9000"
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+      - ./clickhouse/init:/docker-entrypoint-initdb.d:ro
+
 volumes:
   namenode:
   datanode1:
   datanode2:
   datanode3:
+  clickhouse_data:
